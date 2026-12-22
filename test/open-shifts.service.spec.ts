@@ -39,8 +39,8 @@ describe('OpenShiftsService', () => {
 
     expect(reloaded.shifts.get(open.id).staffId).toBe(1);
     expect(reloaded.store.db.shifts.find((s) => s.id === open.id)!.staffId).toBe(1);
-    expect(reloaded.staff.upcomingFor(1).some((s) => s.id === open.id)).toBe(true);
-    expect(reloaded.staff.upcomingFor(5).some((s) => s.id === open.id)).toBe(false);
+    expect(reloaded.shifts.upcomingFor(1, open.date).some((s) => s.id === open.id)).toBe(true);
+    expect(reloaded.shifts.upcomingFor(5, open.date).some((s) => s.id === open.id)).toBe(false);
     expect(reloaded.shifts.openShifts('lekki', open.date).some((s) => s.id === open.id)).toBe(false);
   });
 });
