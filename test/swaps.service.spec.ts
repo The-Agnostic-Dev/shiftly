@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { addDays, todayInLagos, weekStart } from '../src/common/dates';
+import { SwapsController } from '../src/swaps/swaps.controller';
 import type { User } from '../src/store/types';
 import { services } from './helpers';
 
@@ -16,15 +17,29 @@ describe('SwapsService', () => {
     const ctx = services();
     const shift = shiftOf(ctx, 1, nextWeek);
     const pending = ctx.store.db.swaps.find((s) => s.shiftId === shift.id && s.status === 'pending')!;
-    await ctx.swaps.approve(pending.id, manager);
+    const controller = new (SwapsController as any)(ctx.swaps);
+    const req = { user: manager, session: {} } as any;
+    const res = { redirect: jest.fn() } as any;
+
+    await (controller as any).approve(pending.id, req, res);
+
+    expect(req.session.flash.message).toBe('Swap approved. The rota has been updated.');
     expect(ctx.shifts.get(shift.id).staffId).toBe(pending.toStaffId);
     expect(pending.status).toBe('approved');
+    expect(ctx.swaps.listFor(manager).find((v) => v.id === pending.id)?.status).toBe('approved');
   });
 
-  it('refuses to approve a swap when the colleague already works that day', async () => {
+  it('reports an error instead of a false success when the colleague already works that day', async () => {
     const ctx = services();
     const swap = ctx.store.db.swaps.find((s) => s.id === 3)!;
-    await expect(ctx.swaps.approve(swap.id, manager)).rejects.toThrow(ConflictException);
+    const controller = new (SwapsController as any)(ctx.swaps);
+    const req = { user: manager, session: {} } as any;
+    const res = { redirect: jest.fn() } as any;
+
+    await (controller as any).approve(swap.id, req, res);
+
+    expect(req.session?.flash?.message).toBeDefined();
+    expect(req.session.flash.message).not.toBe('Swap approved. The rota has been updated.');
     expect(ctx.shifts.get(swap.shiftId).staffId).toBe(swap.fromStaffId);
     expect(swap.status).toBe('pending');
   });
