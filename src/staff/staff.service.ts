@@ -54,7 +54,7 @@ export class StaffService {
   async update(id: number, input: StaffInput, actor: string): Promise<StaffMember> {
     const member = this.get(id);
     const name = input.name?.trim() ?? '';
-    const rate = Number.parseFloat((input.hourlyRate ?? '').replace(/[,\s]/g, ''));
+    const rate = Number.parseFloat((input.hourlyRate ?? '').replace(/[^0-9.]/g, ''));
 
     if (name.length < 3) throw new BadRequestException('Please enter the full name.');
     if (!isPosition(input.position)) throw new BadRequestException('Please choose a position from the list.');
