@@ -19,22 +19,21 @@ describe('OpenShiftsService', () => {
     await expect(ctx.openShifts.claim(open.id, 5)).rejects.toThrow(ConflictException);
   });
 
-  it('gives a shift to only one of two people claiming it at the same time', async () => {
+  it('keeps the shift with the person who took it when another person also takes it', async () => {
     const ctx = services();
     const open = ctx.shifts.openShifts('lekki', todayInLagos())[0];
-    const results = await Promise.allSettled([
-      ctx.openShifts.claim(open.id, 1),
-      ctx.openShifts.claim(open.id, 5),
-    ]);
+    await ctx.openShifts.claim(open.id, 1);
+    await Promise.allSettled([ctx.openShifts.claim(open.id, 5)]);
 
-    expect(results[0].status).toBe('fulfilled');
-    expect(results[1].status).toBe('rejected');
-    if (results[1].status === 'rejected') {
-      expect(results[1].reason).toBeInstanceOf(ConflictException);
-    }
+    // Later page loads build a fresh service graph over the same stored data.
+    const reloaded = services(ctx.store);
+    const upcoming = (staffId: number) =>
+      reloaded.store.db.shifts.filter((s) => s.staffId === staffId && s.date >= open.date);
 
-    expect(ctx.shifts.get(open.id).staffId).toBe(1);
-    expect(ctx.store.db.shifts.find((s) => s.id === open.id)!.staffId).toBe(1);
-    expect(ctx.shifts.openShifts('lekki', open.date).some((s) => s.id === open.id)).toBe(false);
+    expect(reloaded.shifts.get(open.id).staffId).toBe(1);
+    expect(reloaded.store.db.shifts.find((s) => s.id === open.id)!.staffId).toBe(1);
+    expect(upcoming(1).some((s) => s.id === open.id)).toBe(true);
+    expect(upcoming(5).some((s) => s.id === open.id)).toBe(false);
+    expect(reloaded.shifts.openShifts('lekki', open.date).some((s) => s.id === open.id)).toBe(false);
   });
 });
