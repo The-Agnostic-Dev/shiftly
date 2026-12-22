@@ -16,10 +16,17 @@ describe('SwapsService', () => {
     const ctx = services();
     const shift = shiftOf(ctx, 1, nextWeek);
     const pending = ctx.store.db.swaps.find((s) => s.shiftId === shift.id && s.status === 'pending')!;
-    const outcome = await ctx.swaps.approve(pending.id, manager);
-    expect(outcome.approved).toBe(true);
+    await ctx.swaps.approve(pending.id, manager);
     expect(ctx.shifts.get(shift.id).staffId).toBe(pending.toStaffId);
     expect(pending.status).toBe('approved');
+  });
+
+  it('refuses to approve a swap when the colleague already works that day', async () => {
+    const ctx = services();
+    const swap = ctx.store.db.swaps.find((s) => s.id === 3)!;
+    await expect(ctx.swaps.approve(swap.id, manager)).rejects.toThrow(ConflictException);
+    expect(ctx.shifts.get(swap.shiftId).staffId).toBe(swap.fromStaffId);
+    expect(swap.status).toBe('pending');
   });
 
   it('records a declined request without touching the rota', async () => {
