@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { addDays, todayInLagos, weekStart } from '../src/common/dates';
+import { SwapsController } from '../src/swaps/swaps.controller';
 import type { User } from '../src/store/types';
 import { services } from './helpers';
 
@@ -16,10 +17,37 @@ describe('SwapsService', () => {
     const ctx = services();
     const shift = shiftOf(ctx, 1, nextWeek);
     const pending = ctx.store.db.swaps.find((s) => s.shiftId === shift.id && s.status === 'pending')!;
-    const outcome = await ctx.swaps.approve(pending.id, manager);
-    expect(outcome.approved).toBe(true);
+    const controller = new (SwapsController as any)(ctx.swaps);
+    const req = { user: manager, session: {} } as any;
+    const res = { redirect: jest.fn() } as any;
+
+    await (controller as any).approve(pending.id, manager, req, res);
+
+    expect(req.session.flash.kind).toBe('success');
+    expect(req.session.flash.text).toBe('Swap approved. The rota has been updated.');
     expect(ctx.shifts.get(shift.id).staffId).toBe(pending.toStaffId);
+    expect(ctx.shifts.get(shift.id).staffId).not.toBe(pending.fromStaffId);
     expect(pending.status).toBe('approved');
+    expect(ctx.swaps.listFor(manager).find((v) => v.id === pending.id)?.status).toBe('approved');
+    expect(ctx.swaps.listFor(manager).some((v) => v.id === pending.id && v.status === 'pending')).toBe(false);
+    expect(res.redirect).toHaveBeenCalledWith('/swaps');
+  });
+
+  it('reports an error instead of a false success when the colleague already works that day', async () => {
+    const ctx = services();
+    const swap = ctx.store.db.swaps.find((s) => s.reason === 'Hospital appointment for my mum')!;
+    const controller = new (SwapsController as any)(ctx.swaps);
+    const req = { user: manager, session: {} } as any;
+    const res = { redirect: jest.fn() } as any;
+
+    await expect((controller as any).approve(swap.id, manager, req, res)).rejects.toThrow(
+      'Ngozi Eze already works 11:00 to 19:00',
+    );
+
+    expect(req.session.flash).toBeUndefined();
+    expect(ctx.shifts.get(swap.shiftId).staffId).toBe(swap.fromStaffId);
+    expect(swap.status).toBe('pending');
+    expect(res.redirect).not.toHaveBeenCalled();
   });
 
   it('records a declined request without touching the rota', async () => {
