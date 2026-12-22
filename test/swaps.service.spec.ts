@@ -40,14 +40,14 @@ describe('SwapsService', () => {
     const req = { user: manager, session: {} } as any;
     const res = { redirect: jest.fn() } as any;
 
-    await (controller as any).approve(swap.id, manager, req, res);
+    await expect((controller as any).approve(swap.id, manager, req, res)).rejects.toThrow(
+      'Ngozi Eze already works 11:00 to 19:00',
+    );
 
-    expect(req.session.flash.kind).toBe('error');
-    expect(req.session.flash.text).not.toBe('Swap approved. The rota has been updated.');
-    expect(req.session.flash.text).toContain('Ngozi Eze already works');
+    expect(req.session.flash).toBeUndefined();
     expect(ctx.shifts.get(swap.shiftId).staffId).toBe(swap.fromStaffId);
     expect(swap.status).toBe('pending');
-    expect(res.redirect).toHaveBeenCalledWith('/swaps');
+    expect(res.redirect).not.toHaveBeenCalled();
   });
 
   it('records a declined request without touching the rota', async () => {
