@@ -56,7 +56,7 @@ describe('staff service hourly rate', () => {
     }, 'Funmilayo Adebayo');
 
     const rows = hours.forWeek('lekki', weekStart(todayInLagos())).rows;
-    const tunde = rows.find((row) => row.staffId === 1);
+    const tunde = rows.find((row) => row.member.id === 1);
 
     expect(tunde).toBeDefined();
     expect(tunde!.overtimeHours).toBe(8);
