@@ -29,7 +29,8 @@ export class OpenShiftsService {
       throw new ConflictException('You already have a shift that overlaps this one.');
     }
 
+    const assigned = await this.shifts.assign(shift.id, staffId);
     await this.activity.record(member.name, `took the open ${shift.position} shift on ${formatDate(shift.date)}`);
-    return this.shifts.assign(shift.id, staffId);
+    return assigned;
   }
 }
