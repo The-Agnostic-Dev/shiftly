@@ -13,6 +13,11 @@ export interface SwapView extends SwapRequest {
   branchId?: string;
 }
 
+export interface SwapApproval {
+  approved: boolean;
+  reason?: string;
+}
+
 @Injectable()
 export class SwapsService {
   constructor(
@@ -77,19 +82,21 @@ export class SwapsService {
    * Hands the shift to the colleague. Refused (without changing anything) if
    * the colleague is already working at that time.
    */
-  async approve(id: number, manager: User): Promise<void> {
+  async approve(id: number, manager: User): Promise<SwapApproval> {
     const swap = this.pendingFor(id, manager);
     const shift = this.shifts.get(swap.shiftId);
     const clash = this.shifts.clashFor(swap.toStaffId, shift);
     if (clash) {
-      throw new ConflictException(
-        `${this.staff.nameOf(swap.toStaffId)} already works ${clash.start} to ${clash.end} on ${formatDate(shift.date)}.`,
-      );
+      return {
+        approved: false,
+        reason: `${this.staff.nameOf(swap.toStaffId)} already works ${clash.start} to ${clash.end} on ${formatDate(shift.date)}.`,
+      };
     }
 
     await this.shifts.assign(shift.id, swap.toStaffId);
     this.decide(swap, 'approved', manager);
     await this.activity.record(manager.name, `approved the swap from ${this.staff.nameOf(swap.fromStaffId)} to ${this.staff.nameOf(swap.toStaffId)}`);
+    return { approved: true };
   }
 
   async decline(id: number, manager: User): Promise<void> {
