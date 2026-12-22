@@ -11,7 +11,7 @@ describe('staff service hourly rate', () => {
       branchId: 'lekki',
       phone: '0802 937 4416',
       hourlyRate: '1,300.00',
-    });
+    }, 'Funmilayo Adebayo');
 
     expect(staff.get(7).hourlyRate).toBe(1300);
   });
@@ -25,7 +25,7 @@ describe('staff service hourly rate', () => {
       branchId: 'lekki',
       phone: '0802 937 4415',
       hourlyRate: '1300.00',
-    });
+    }, 'Funmilayo Adebayo');
 
     expect(staff.get(7).hourlyRate).toBe(1300);
   });
@@ -39,7 +39,7 @@ describe('staff service hourly rate', () => {
       branchId: 'lekki',
       phone: '0802 937 4415',
       hourlyRate: '1,300.00',
-    });
+    }, 'Funmilayo Adebayo');
 
     expect(staff.get(7).hourlyRate).toBe(1300);
   });
@@ -53,9 +53,9 @@ describe('staff service hourly rate', () => {
       branchId: 'lekki',
       phone: '0803 412 7781',
       hourlyRate: '2,500.00',
-    });
+    }, 'Funmilayo Adebayo');
 
-    const rows = hours.forWeek('lekki', weekStart(todayInLagos()));
+    const rows = hours.forWeek('lekki', weekStart(todayInLagos())).rows;
     const tunde = rows.find((row) => row.staffId === 1);
 
     expect(tunde).toBeDefined();
