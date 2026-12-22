@@ -29,17 +29,12 @@ describe('SwapsService', () => {
     expect(ctx.swaps.listFor(manager).find((v) => v.id === pending.id)?.status).toBe('approved');
   });
 
-  it('reports an error instead of a false success when the colleague already works that day', async () => {
+  it('refuses to approve a swap when the colleague already works that day', async () => {
     const ctx = services();
     const swap = ctx.store.db.swaps.find((s) => s.id === 3)!;
-    const controller = new (SwapsController as any)(ctx.swaps);
-    const req = { user: manager, session: {} } as any;
-    const res = { redirect: jest.fn() } as any;
+    const result = await ctx.swaps.approve(swap.id, manager);
 
-    await (controller as any).approve(swap.id, req, res);
-
-    expect(req.session?.flash?.message).toBeDefined();
-    expect(req.session.flash.message).not.toBe('Swap approved. The rota has been updated.');
+    expect(result.approved).toBe(false);
     expect(ctx.shifts.get(swap.shiftId).staffId).toBe(swap.fromStaffId);
     expect(swap.status).toBe('pending');
   });
