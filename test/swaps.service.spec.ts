@@ -21,22 +21,33 @@ describe('SwapsService', () => {
     const req = { user: manager, session: {} } as any;
     const res = { redirect: jest.fn() } as any;
 
-    await (controller as any).approve(pending.id, req, res);
+    await (controller as any).approve(pending.id, manager, req, res);
 
-    expect(req.session.flash.message).toBe('Swap approved. The rota has been updated.');
+    expect(req.session.flash.kind).toBe('success');
+    expect(req.session.flash.text).toBe('Swap approved. The rota has been updated.');
     expect(ctx.shifts.get(shift.id).staffId).toBe(pending.toStaffId);
+    expect(ctx.shifts.get(shift.id).staffId).not.toBe(pending.fromStaffId);
     expect(pending.status).toBe('approved');
     expect(ctx.swaps.listFor(manager).find((v) => v.id === pending.id)?.status).toBe('approved');
+    expect(ctx.swaps.listFor(manager).some((v) => v.id === pending.id && v.status === 'pending')).toBe(false);
+    expect(res.redirect).toHaveBeenCalledWith('/swaps');
   });
 
-  it('refuses to approve a swap when the colleague already works that day', async () => {
+  it('reports an error instead of a false success when the colleague already works that day', async () => {
     const ctx = services();
-    const swap = ctx.store.db.swaps.find((s) => s.id === 3)!;
-    const result = await ctx.swaps.approve(swap.id, manager);
+    const swap = ctx.store.db.swaps.find((s) => s.reason === 'Hospital appointment for my mum')!;
+    const controller = new (SwapsController as any)(ctx.swaps);
+    const req = { user: manager, session: {} } as any;
+    const res = { redirect: jest.fn() } as any;
 
-    expect(result.approved).toBe(false);
+    await (controller as any).approve(swap.id, manager, req, res);
+
+    expect(req.session.flash.kind).toBe('error');
+    expect(req.session.flash.text).not.toBe('Swap approved. The rota has been updated.');
+    expect(req.session.flash.text).toContain('Ngozi Eze already works');
     expect(ctx.shifts.get(swap.shiftId).staffId).toBe(swap.fromStaffId);
     expect(swap.status).toBe('pending');
+    expect(res.redirect).toHaveBeenCalledWith('/swaps');
   });
 
   it('records a declined request without touching the rota', async () => {

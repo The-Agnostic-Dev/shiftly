@@ -58,8 +58,12 @@ export class SwapsController {
   @Post(':id/approve')
   @Roles('manager')
   async approve(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: User, @Req() req: Request, @Res() res: Response) {
-    await this.swaps.approve(id, user);
-    flash(req, 'success', 'Swap approved. The rota has been updated.');
+    const result = await this.swaps.approve(id, user);
+    if (result.approved) {
+      flash(req, 'success', 'Swap approved. The rota has been updated.');
+    } else {
+      flash(req, 'error', result.reason ?? 'That swap could not be approved.');
+    }
     return res.redirect('/swaps');
   }
 
